@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Local Claude / IDE state
+.claude/
+.idea/
+.vscode/
+
+# Reference material (kept locally only; not for distribution)
+*.pptx
+*.webloc
+
+# Python build / cache
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.ruff_cache/
+.pytest_cache/
+
+# Virtualenvs
+.venv/
+venv/
+
+# Per-project secrets (defense in depth; the project also has its own .gitignore)
+cisco-mcp/.env
+cisco-mcp/inventory.yaml

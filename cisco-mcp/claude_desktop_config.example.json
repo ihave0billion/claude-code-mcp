@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "cisco-csr": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/absolute/path/to/claude-code-mcp/cisco-mcp",
+        "run",
+        "cisco-csr-mcp"
+      ]
+    }
+  }
+}

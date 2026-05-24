@@ -1,0 +1,14 @@
+{
+  "_comment": "BRIDGE config for demo workflow. You manually start the HTTP server (./start_mcp_server.command); Claude Desktop launches mcp-remote as a STDIO proxy that forwards to it. When the HTTP server is down, tool calls fail cleanly. This is the workaround for Claude Desktop's Connectors UI rejecting localhost HTTP.",
+  "mcpServers": {
+    "cisco-csr": {
+      "command": "/opt/homebrew/bin/npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:8765/mcp",
+        "--allow-http"
+      ]
+    }
+  }
+}

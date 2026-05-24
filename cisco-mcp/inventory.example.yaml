@@ -1,0 +1,18 @@
+# Copy this file to inventory.yaml and edit for your CML lab.
+# Each router needs a unique name and a reachable host (IP or DNS name).
+#
+# Tools accept the "name" field. Claude will see these names when it
+# calls list_routers, so pick descriptive ones.
+
+routers:
+  - name: csr1
+    host: 192.168.10.11
+    description: Edge router, north side of the lab.
+
+  - name: csr2
+    host: 192.168.10.12
+    description: Edge router, south side of the lab.
+
+  - name: csr3
+    host: 192.168.10.13
+    description: Core router between csr1 and csr2.

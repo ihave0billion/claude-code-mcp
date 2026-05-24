@@ -1,0 +1,25 @@
+[project]
+name = "cisco-csr-mcp"
+version = "0.1.0"
+description = "MCP server giving Claude Desktop RESTCONF access to CSR1000V routers in a Cisco Modeling Labs (CML) home lab."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "H. Luis Garcia" },
+]
+dependencies = [
+    "fastmcp>=2.14.0,<3",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+cisco-csr-mcp = "cisco_csr_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cisco_csr_mcp"]

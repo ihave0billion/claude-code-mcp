@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>cisco-csr-mcp — visual walkthrough</title>
+<style>
+  :root {
+    --bg: #0b1130;
+    --bg-2: #121a44;
+    --panel: #161f52;
+    --panel-2: #1c275f;
+    --ink: #e9edff;
+    --ink-dim: #b8c0e3;
+    --ink-mute: #7d87b5;
+    --line: #2a3573;
+    --accent: #ffb648;
+    --accent-2: #f96167;
+    --ok: #5fd1a7;
+    --info: #9ec5fe;
+    --code-bg: #0a0f2c;
+    --code-key: #c792ea;
+    --code-str: #f96167;
+    --code-fn: #82aaff;
+    --code-com: #6e7aa9;
+    --code-num: #f78c6c;
+    --shadow: 0 20px 40px -20px rgba(0,0,0,0.6), 0 4px 12px -4px rgba(0,0,0,0.35);
+    --r: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 10% -10%, #1a276b 0%, var(--bg) 60%) fixed,
+                radial-gradient(900px 500px at 110% 10%, #2a1d52 0%, var(--bg) 55%) fixed,
+                var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--info); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 40px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 36px 28px 96px;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .toc { position: static !important; }
+  }
+
+  .toc {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 18px 18px 20px;
+    background: rgba(18, 26, 68, 0.6);
+    backdrop-filter: blur(6px);
+  }
+  .toc h4 {
+    margin: 0 0 12px;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 600;
+  }
+  .toc ol { list-style: none; padding: 0; margin: 0; counter-reset: t; }
+  .toc li {
+    counter-increment: t;
+    margin: 6px 0;
+    font-size: 14px;
+    color: var(--ink-dim);
+  }
+  .toc li::before {
+    content: counter(t, decimal-leading-zero);
+    color: var(--accent);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    margin-right: 10px;
+  }
+  .toc a { color: inherit; }
+
+  /* Hero */
+  .hero {
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 38px 36px 32px;
+    background:
+      linear-gradient(180deg, rgba(255, 182, 72, 0.06), transparent 70%),
+      linear-gradient(135deg, rgba(249, 97, 103, 0.07), transparent 60%),
+      var(--panel);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    background:
+      radial-gradient(300px 200px at 90% 0%, rgba(255, 182, 72, 0.18), transparent 60%),
+      radial-gradient(360px 220px at 0% 100%, rgba(249, 97, 103, 0.15), transparent 60%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(255, 182, 72, 0.35);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 182, 72, 0.08);
+    position: relative;
+    z-index: 1;
+  }
+  h1 {
+    font-size: 44px;
+    line-height: 1.05;
+    margin: 22px 0 8px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    position: relative;
+    z-index: 1;
+  }
+  h1 .slash { color: var(--accent); }
+  .tagline {
+    font-size: 19px;
+    color: var(--ink-dim);
+    max-width: 780px;
+    margin: 0 0 28px;
+    position: relative;
+    z-index: 1;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    border: 1px solid var(--line);
+    background: rgba(11, 17, 48, 0.5);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stat .n {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .stat .l {
+    font-size: 12px;
+    color: var(--ink-mute);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Section */
+  section { margin-top: 56px; scroll-margin-top: 24px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .section-num {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    color: var(--accent);
+    font-size: 13px;
+    letter-spacing: 0.18em;
+  }
+  h2 {
+    font-size: 28px;
+    margin: 0;
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+  .lede {
+    color: var(--ink-dim);
+    max-width: 780px;
+    margin: -8px 0 24px;
+  }
+
+  /* Reusable card */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 22px 22px;
+    box-shadow: var(--shadow);
+  }
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .card .sub {
+    font-size: 12px;
+    color: var(--ink-mute);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .card p { color: var(--ink-dim); margin: 8px 0; }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 820px) {
+    .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  .pill {
+    display: inline-block;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(158, 197, 254, 0.12);
+    color: var(--info);
+    border: 1px solid rgba(158, 197, 254, 0.25);
+  }
+  .pill.warn {
+    color: var(--accent-2);
+    background: rgba(249, 97, 103, 0.1);
+    border-color: rgba(249, 97, 103, 0.3);
+  }
+  .pill.ok {
+    color: var(--ok);
+    background: rgba(95, 209, 167, 0.1);
+    border-color: rgba(95, 209, 167, 0.3);
+  }
+  .pill.warm {
+    color: var(--accent);
+    background: rgba(255, 182, 72, 0.1);
+    border-color: rgba(255, 182, 72, 0.35);
+  }
+
+  /* Code block */
+  pre.code {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 12px 0 0;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #d6dcff;
+  }
+  pre.code .k  { color: var(--code-key); }
+  pre.code .s  { color: var(--code-str); }
+  pre.code .fn { color: var(--code-fn); }
+  pre.code .c  { color: var(--code-com); font-style: italic; }
+  pre.code .n  { color: var(--code-num); }
+  pre.code .t  { color: var(--info); }
+
+  /* Tables */
+  table.tools {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table.tools th, table.tools td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.tools th {
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 600;
+  }
+  table.tools tr:last-child td { border-bottom: none; }
+  table.tools td.name { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--ink); }
+  table.tools td.verb { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .verb-get    { color: var(--info); }
+  .verb-patch  { color: var(--accent); }
+  .verb-put    { color: var(--accent-2); }
+  .verb-delete { color: var(--accent-2); }
+
+  /* Diagram */
+  .diagram {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 50%), var(--panel);
+    padding: 18px;
+    overflow-x: auto;
+    box-shadow: var(--shadow);
+  }
+  .diagram svg { display: block; width: 100%; height: auto; min-width: 720px; }
+
+  /* Flow steps */
+  .flow {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--panel);
+    padding: 8px 0;
+    box-shadow: var(--shadow);
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 16px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .step:last-child { border-bottom: none; }
+  .step .n {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    color: var(--accent);
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    border: 1px solid rgba(255, 182, 72, 0.35);
+    background: rgba(255, 182, 72, 0.07);
+    border-radius: 10px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step h4 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .step p  { margin: 0; color: var(--ink-dim); font-size: 14.5px; }
+  .step .actor {
+    display: inline-block;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 8px;
+    background: rgba(158, 197, 254, 0.1);
+    color: var(--info);
+    border: 1px solid rgba(158, 197, 254, 0.25);
+  }
+  .step .actor.server { color: var(--accent); border-color: rgba(255, 182, 72, 0.35); background: rgba(255, 182, 72, 0.08); }
+  .step .actor.router { color: var(--ok); border-color: rgba(95, 209, 167, 0.35); background: rgba(95, 209, 167, 0.1); }
+
+  /* Footer */
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-mute);
+    font-size: 13px;
+  }
+
+  /* Misc */
+  .kbd {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .twoline { display: block; line-height: 1.35; }
+  ul.clean { list-style: none; padding: 0; margin: 0; }
+  ul.clean li { padding: 6px 0; color: var(--ink-dim); }
+  ul.clean li::before {
+    content: "›";
+    color: var(--accent);
+    margin-right: 10px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- TABLE OF CONTENTS -->
+  <aside class="toc">
+    <h4>Walkthrough</h4>
+    <ol>
+      <li><a href="#mcp">What is MCP</a></li>
+      <li><a href="#arch">Architecture</a></li>
+      <li><a href="#modules">The three modules</a></li>
+      <li><a href="#tools">The tools Claude sees</a></li>
+      <li><a href="#flow">A request, end to end</a></li>
+      <li><a href="#bridge">Demo mode: STDIO bridge</a></li>
+      <li><a href="#lifecycle">Demo lifecycle, in order</a></li>
+      <li><a href="#examples">Teaching examples</a></li>
+      <li><a href="#setup">Setup quick reference</a></li>
+    </ol>
+  </aside>
+
+  <main>
+
+    <!-- HERO -->
+    <header class="hero">
+      <span class="eyebrow">Visual walkthrough</span>
+      <h1>cisco<span class="slash">/</span>csr<span class="slash">/</span>mcp</h1>
+      <p class="tagline">
+        A small Python MCP server that lets Claude Desktop talk RESTCONF to the
+        CSR1000V routers in your Cisco Modeling Labs home lab. This page walks
+        through every part of the code and how a single question becomes a
+        configured router.
+      </p>
+      <div class="stats">
+        <div class="stat"><div class="n">3</div><div class="l">Python modules</div></div>
+        <div class="stat"><div class="n">8</div><div class="l">MCP tools</div></div>
+        <div class="stat"><div class="n">2</div><div class="l">Transport modes</div></div>
+        <div class="stat"><div class="n">:8765</div><div class="l">Demo bridge port</div></div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: WHAT IS MCP -->
+    <section id="mcp">
+      <div class="section-head">
+        <span class="section-num">01</span>
+        <h2>MCP in sixty seconds</h2>
+      </div>
+      <p class="lede">
+        The Model Context Protocol is the wiring that lets an AI app run tools
+        on systems it was never trained on. The deck calls it &ldquo;USB for AI.&rdquo;
+        There are three roles, and they live in different processes.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="sub">Role 1</div>
+          <h3>MCP Host</h3>
+          <p>The user-facing AI app. For us, that&rsquo;s Claude Desktop. It owns the
+            LLM, the chat UI, and the decision of which tool to call. It never
+            speaks RESTCONF or SSH itself.</p>
+        </div>
+        <div class="card">
+          <div class="sub">Role 2</div>
+          <h3>MCP Client</h3>
+          <p>A library inside the host. It handles JSON-RPC 2.0 framing and
+            launches MCP servers. You don&rsquo;t write one; Claude Desktop ships its
+            own.</p>
+        </div>
+        <div class="card">
+          <div class="sub">Role 3 · this project</div>
+          <h3>MCP Server</h3>
+          <p>A separate process that exposes <span class="pill">tools</span>,
+            <span class="pill">resources</span>, and
+            <span class="pill">prompts</span>. Receives JSON-RPC over STDIO,
+            does the real work, returns text or JSON.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="sub">Transport</div>
+        <h3>STDIO, JSON-RPC 2.0</h3>
+        <p>Claude Desktop launches the server as a subprocess. Every request
+          and response is one line of JSON-RPC written to stdin or stdout. No
+          ports, no network, no auth between host and server; that boundary is
+          the OS. FastMCP handles the framing.</p>
+        <pre class="code">{<span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="k">"method"</span>: <span class="s">"tools/list"</span>, <span class="k">"id"</span>: <span class="n">1</span>}
+{<span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="k">"method"</span>: <span class="s">"tools/call"</span>,
+ <span class="k">"params"</span>: {<span class="k">"name"</span>: <span class="s">"get_running_config"</span>, <span class="k">"arguments"</span>: {<span class="k">"router"</span>: <span class="s">"csr1"</span>}}, <span class="k">"id"</span>: <span class="n">2</span>}</pre>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ARCHITECTURE DIAGRAM -->
+    <section id="arch">
+      <div class="section-head">
+        <span class="section-num">02</span>
+        <h2>How this server fits together</h2>
+      </div>
+      <p class="lede">
+        Three modules collaborate. The server is the only thing Claude talks
+        to. Auth manager owns the HTTPS connections to each router. Inventory
+        keeps the friendly names.
+      </p>
+
+      <div class="diagram">
+        <svg viewBox="0 0 980 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="cisco-csr-mcp architecture diagram">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#9ec5fe"/>
+            </marker>
+            <marker id="arr-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#ffb648"/>
+            </marker>
+            <marker id="arr-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#5fd1a7"/>
+            </marker>
+            <style>
+              .node    { fill: #161f52; stroke: #2a3573; stroke-width: 1.5; }
+              .node-h  { fill: #1c275f; stroke: #3a4690; stroke-width: 1.5; }
+              .title   { fill: #e9edff; font: 600 14px ui-sans-serif, system-ui, sans-serif; }
+              .sub     { fill: #b8c0e3; font: 12px ui-sans-serif, system-ui, sans-serif; }
+              .mono    { fill: #9ec5fe; font: 12px "JetBrains Mono", ui-monospace, monospace; }
+              .label   { fill: #b8c0e3; font: 11px ui-sans-serif, system-ui, sans-serif; }
+              .line    { stroke: #9ec5fe; stroke-width: 1.7; fill: none; }
+              .line-w  { stroke: #ffb648; stroke-width: 1.7; fill: none; stroke-dasharray: 6 4; }
+              .line-r  { stroke: #5fd1a7; stroke-width: 1.7; fill: none; }
+              .group   { fill: rgba(255,255,255,0.03); stroke: #2a3573; stroke-dasharray: 4 4; stroke-width: 1; }
+            </style>
+          </defs>
+
+          <!-- Group: Your machine -->
+          <rect x="20" y="20" width="640" height="380" rx="14" class="group"/>
+          <text x="36" y="44" class="label" style="text-transform:uppercase;letter-spacing:0.18em">Your machine</text>
+
+          <!-- Group: CML lab -->
+          <rect x="690" y="20" width="270" height="380" rx="14" class="group"/>
+          <text x="706" y="44" class="label" style="text-transform:uppercase;letter-spacing:0.18em">CML lab</text>
+
+          <!-- Claude Desktop -->
+          <rect x="44" y="80" width="200" height="100" rx="12" class="node-h"/>
+          <text x="64" y="108" class="title">Claude Desktop</text>
+          <text x="64" y="128" class="sub">MCP Host + Client</text>
+          <text x="64" y="158" class="mono">claude_desktop_config.json</text>
+
+          <!-- STDIO arrow -->
+          <path d="M244,130 L370,130" class="line" marker-end="url(#arr)" marker-start="url(#arr)"/>
+          <text x="252" y="120" class="label">STDIO · JSON-RPC 2.0</text>
+
+          <!-- server.py -->
+          <rect x="370" y="80" width="270" height="240" rx="12" class="node"/>
+          <text x="390" y="108" class="title">server.py</text>
+          <text x="390" y="128" class="sub">FastMCP("Cisco CSR MCP")</text>
+
+          <!-- Tools list inside server.py -->
+          <g font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" fill="#d6dcff">
+            <text x="390" y="156">@mcp.tool list_routers</text>
+            <text x="390" y="174">@mcp.tool get_restconf</text>
+            <text x="390" y="192">@mcp.tool get_running_config</text>
+            <text x="390" y="210">@mcp.tool list_interfaces</text>
+            <text x="390" y="228">@mcp.tool find_interface_by_ip</text>
+            <text x="390" y="246" fill="#ffb648">@mcp.tool patch_restconf</text>
+            <text x="390" y="264" fill="#ffb648">@mcp.tool put_restconf</text>
+            <text x="390" y="282" fill="#f96167">@mcp.tool delete_restconf</text>
+          </g>
+
+          <!-- inventory.py -->
+          <rect x="44" y="220" width="140" height="80" rx="12" class="node"/>
+          <text x="58" y="246" class="title" font-size="13">inventory.py</text>
+          <text x="58" y="266" class="mono" font-size="11">Inventory</text>
+          <text x="58" y="282" class="mono" font-size="11">load_inventory()</text>
+
+          <!-- auth_manager.py -->
+          <rect x="200" y="220" width="150" height="80" rx="12" class="node"/>
+          <text x="214" y="246" class="title" font-size="13">auth_manager.py</text>
+          <text x="214" y="266" class="mono" font-size="11">CsrClientPool</text>
+          <text x="214" y="282" class="mono" font-size="11">CsrClient</text>
+
+          <!-- Lines from server.py to modules -->
+          <path d="M370,210 L184,240" class="line"/>
+          <path d="M370,250 L350,260" class="line"/>
+
+          <!-- inventory.yaml + .env -->
+          <rect x="44" y="320" width="140" height="60" rx="10" class="node"/>
+          <text x="58" y="345" class="sub" font-size="11">file</text>
+          <text x="58" y="365" class="mono" font-size="12">inventory.yaml</text>
+
+          <rect x="200" y="320" width="150" height="60" rx="10" class="node"/>
+          <text x="214" y="345" class="sub" font-size="11">file</text>
+          <text x="214" y="365" class="mono" font-size="12">.env</text>
+
+          <path d="M114,320 L114,300" class="line"/>
+          <path d="M275,320 L275,300" class="line"/>
+
+          <!-- Routers in lab -->
+          <rect x="716" y="80" width="220" height="64" rx="10" class="node"/>
+          <text x="734" y="106" class="title" font-size="14">csr1kv1</text>
+          <text x="734" y="126" class="mono" font-size="11">192.168.1.211 · RESTCONF</text>
+
+          <rect x="716" y="160" width="220" height="64" rx="10" class="node"/>
+          <text x="734" y="186" class="title" font-size="14">csr1kv2</text>
+          <text x="734" y="206" class="mono" font-size="11">192.168.1.212 · RESTCONF</text>
+
+          <rect x="716" y="240" width="220" height="64" rx="10" class="node"/>
+          <text x="734" y="266" class="title" font-size="14">csr1kv3</text>
+          <text x="734" y="286" class="mono" font-size="11">192.168.1.213 · RESTCONF</text>
+
+          <!-- HTTPS arrows -->
+          <path d="M640,140 C680,140 690,112 716,112" class="line-r" marker-end="url(#arr-ok)"/>
+          <path d="M640,190 C680,190 690,192 716,192" class="line-r" marker-end="url(#arr-ok)"/>
+          <path d="M640,240 C680,240 690,272 716,272" class="line-r" marker-end="url(#arr-ok)"/>
+
+          <text x="650" y="345" class="label">HTTPS · application/yang-data+json · HTTP Basic auth</text>
+        </svg>
+      </div>
+
+      <ul class="clean" style="margin-top:14px">
+        <li>The whole MCP server is a single subprocess Claude Desktop launches via <span class="kbd">uv run cisco-csr-mcp</span>.</li>
+        <li>Every router gets its own pooled <span class="kbd">httpx.AsyncClient</span> so TLS handshakes are reused across tool calls.</li>
+        <li>If the inventory file is missing, the server refuses to start. Better than crashing on the first tool call.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 3: MODULES -->
+    <section id="modules">
+      <div class="section-head">
+        <span class="section-num">03</span>
+        <h2>The three modules</h2>
+      </div>
+      <p class="lede">
+        Each module does one job. The split matches the deck&rsquo;s APIC example:
+        an auth layer, a server layer, and (new here) a small inventory layer
+        because a home CML usually has more than one router.
+      </p>
+
+      <div class="grid-3">
+
+        <!-- auth_manager.py -->
+        <div class="card">
+          <div class="sub">src/cisco_csr_mcp/</div>
+          <h3>auth_manager.py</h3>
+          <p>Builds and caches authenticated <span class="kbd">httpx.AsyncClient</span>
+             instances, one per router host. RESTCONF on IOS-XE uses HTTP Basic
+             on every call, so there&rsquo;s no login endpoint, just credentials
+             attached to the client.</p>
+          <p><span class="pill">CsrCredentials</span> reads <span class="kbd">.env</span> once.<br/>
+             <span class="pill">CsrClient</span> wraps one router.<br/>
+             <span class="pill">CsrClientPool</span> caches them.</p>
+<pre class="code"><span class="k">class</span> <span class="fn">CsrClient</span>:
+    <span class="k">async def</span> <span class="fn">get_client</span>(<span class="t">self</span>):
+        <span class="k">if</span> <span class="t">self</span>._client <span class="k">is None</span>:
+            <span class="t">self</span>._client = httpx.<span class="fn">AsyncClient</span>(
+                base_url=<span class="t">self</span>.base_url,
+                auth=(creds.username, creds.password),
+                verify=creds.verify_ssl,
+                headers={<span class="s">"Accept"</span>: <span class="s">"application/yang-data+json"</span>},
+            )
+        <span class="k">return</span> <span class="t">self</span>._client</pre>
+        </div>
+
+        <!-- inventory.py -->
+        <div class="card">
+          <div class="sub">src/cisco_csr_mcp/</div>
+          <h3>inventory.py</h3>
+          <p>Loads <span class="kbd">inventory.yaml</span> into typed
+             <span class="pill">Router</span> records and rejects duplicates or
+             missing fields up front. Every tool takes a router name and asks
+             this module for the host.</p>
+          <p>The file format is intentionally tiny: a <span class="kbd">routers:</span> list of
+             <span class="kbd">{name, host, description}</span>.</p>
+<pre class="code"><span class="c"># inventory.yaml</span>
+<span class="k">routers</span>:
+  - <span class="k">name</span>: <span class="s">csr1kv1</span>
+    <span class="k">host</span>: <span class="s">192.168.1.211</span>
+  - <span class="k">name</span>: <span class="s">csr1kv2</span>
+    <span class="k">host</span>: <span class="s">192.168.1.212</span></pre>
+        </div>
+
+        <!-- server.py -->
+        <div class="card">
+          <div class="sub">src/cisco_csr_mcp/</div>
+          <h3>server.py</h3>
+          <p>The FastMCP server itself. Constructs the
+             <span class="pill">CsrClientPool</span>, loads the inventory,
+             registers eight tools, and calls
+             <span class="kbd">mcp.run()</span> which speaks STDIO.</p>
+          <p>Each tool is a small async function with a careful docstring.
+             Claude reads those docstrings to decide what to call.</p>
+<pre class="code"><span class="k">from</span> mcp.server.fastmcp <span class="k">import</span> FastMCP
+
+mcp = <span class="fn">FastMCP</span>(<span class="s">"Cisco CSR MCP"</span>)
+
+<span class="k">@mcp.tool</span>()
+<span class="k">async def</span> <span class="fn">get_restconf</span>(router: <span class="t">str</span>, path: <span class="t">str</span>) -&gt; <span class="t">str</span>:
+    <span class="s">"""GET arbitrary RESTCONF data from a CSR1000V router."""</span>
+    client, host = <span class="k">await</span> _client_for(router)
+    response = <span class="k">await</span> client.<span class="fn">get</span>(<span class="s">f"/data/{path}"</span>)
+    response.<span class="fn">raise_for_status</span>()
+    <span class="k">return</span> json.<span class="fn">dumps</span>(response.<span class="fn">json</span>(), indent=<span class="n">2</span>)</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: TOOLS -->
+    <section id="tools">
+      <div class="section-head">
+        <span class="section-num">04</span>
+        <h2>The tools Claude sees</h2>
+      </div>
+      <p class="lede">
+        Five read tools, three write tools. The five reads cover the common
+        operational questions; the three writes are the RESTCONF verbs that
+        change config. Tool descriptions are the contract: Claude only sees
+        names, type hints, and docstrings.
+      </p>
+
+      <h3 style="margin:18px 0 10px; color: var(--info)">Read tools</h3>
+      <table class="tools">
+        <thead>
+          <tr><th>Tool</th><th>Verb</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name">list_routers</td>
+            <td class="verb"><span class="pill">none</span></td>
+            <td>Returns the inventory. Claude calls this first so it knows valid <span class="kbd">router</span> values.</td>
+          </tr>
+          <tr>
+            <td class="name">get_restconf</td>
+            <td class="verb verb-get">GET</td>
+            <td>Reads any RESTCONF data path. The general-purpose escape hatch when no shortcut fits.</td>
+          </tr>
+          <tr>
+            <td class="name">get_running_config</td>
+            <td class="verb verb-get">GET</td>
+            <td>Shortcut for <span class="kbd">Cisco-IOS-XE-native:native</span>. The &ldquo;show run&rdquo; equivalent.</td>
+          </tr>
+          <tr>
+            <td class="name">list_interfaces</td>
+            <td class="verb verb-get">GET</td>
+            <td>Returns intended config and live operational state side by side.</td>
+          </tr>
+          <tr>
+            <td class="name">find_interface_by_ip</td>
+            <td class="verb verb-get">GET</td>
+            <td>Walks interfaces searching for an IPv4 address. The deck&rsquo;s <span class="kbd">find_ip_endpoint</span> pattern.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin:24px 0 10px; color: var(--accent)">Write tools</h3>
+      <table class="tools">
+        <thead>
+          <tr><th>Tool</th><th>Verb</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name">patch_restconf</td>
+            <td class="verb verb-patch">PATCH</td>
+            <td>Merge a partial config change. Safe default for writes; fields not in the payload are untouched.</td>
+          </tr>
+          <tr>
+            <td class="name">put_restconf</td>
+            <td class="verb verb-put">PUT</td>
+            <td>Replace a subtree. Destructive at the targeted path. Reach for PATCH first.</td>
+          </tr>
+          <tr>
+            <td class="name">delete_restconf</td>
+            <td class="verb verb-delete">DELETE</td>
+            <td>Remove a configured resource. The docstring tells Claude to confirm with the user before calling.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p style="margin-top:18px; color: var(--ink-mute); font-size: 14px">
+        <span class="pill warn">Note</span>&nbsp; All three write verbs go live against the router. If you want a dry-run mode, that&rsquo;s an addition (e.g. a <span class="kbd">DRY_RUN</span> env var that intercepts non-GET requests).
+      </p>
+    </section>
+
+    <!-- SECTION 5: REQUEST FLOW -->
+    <section id="flow">
+      <div class="section-head">
+        <span class="section-num">05</span>
+        <h2>A request, end to end</h2>
+      </div>
+      <p class="lede">
+        You type <em>&ldquo;What&rsquo;s the hostname on csr1?&rdquo;</em> in Claude
+        Desktop. Here is every hop the message takes before you see the answer.
+      </p>
+
+      <div class="flow">
+
+        <div class="step">
+          <div class="n">01</div>
+          <div>
+            <h4>You ask Claude a question<span class="actor">You</span></h4>
+            <p>Type the prompt in the chat. Claude Desktop sends it to the Anthropic
+               API along with the list of tools it discovered from the MCP server.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">02</div>
+          <div>
+            <h4>The LLM picks a tool<span class="actor">Claude</span></h4>
+            <p>It sees <span class="kbd">get_running_config</span> and matches it to
+               &ldquo;hostname.&rdquo; The model emits a <span class="pill">tool_use</span> block
+               naming the tool and arguments: <span class="kbd">{router: "csr1"}</span>.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">03</div>
+          <div>
+            <h4>The host issues a JSON-RPC call<span class="actor">Claude</span></h4>
+            <p>Claude Desktop&rsquo;s built-in MCP client writes a single line of JSON-RPC
+               to the server&rsquo;s stdin: <span class="kbd">tools/call</span> with the tool
+               name and arguments.</p>
+<pre class="code">{<span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>, <span class="k">"id"</span>: <span class="n">7</span>,
+ <span class="k">"method"</span>: <span class="s">"tools/call"</span>,
+ <span class="k">"params"</span>: {<span class="k">"name"</span>: <span class="s">"get_running_config"</span>,
+            <span class="k">"arguments"</span>: {<span class="k">"router"</span>: <span class="s">"csr1"</span>}}}</pre>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">04</div>
+          <div>
+            <h4>FastMCP dispatches to your function<span class="actor server">Server</span></h4>
+            <p>FastMCP decodes the JSON-RPC, validates the arguments against the type
+               hints, and awaits <span class="kbd">get_running_config(router="csr1")</span>.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">05</div>
+          <div>
+            <h4>Inventory resolves the host<span class="actor server">Server</span></h4>
+            <p>The function calls <span class="kbd">_client_for("csr1")</span>, which asks
+               the Inventory for <span class="kbd">csr1</span> and gets back
+               <span class="kbd">192.168.10.11</span>. The pool returns the cached
+               <span class="kbd">CsrClient</span> for that host.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">06</div>
+          <div>
+            <h4>RESTCONF GET over HTTPS<span class="actor server">Server</span></h4>
+            <p>httpx sends the request. Basic auth and the
+               <span class="kbd">yang-data+json</span> headers are already attached.</p>
+<pre class="code">GET https://192.168.10.11:443/restconf/data/Cisco-IOS-XE-native:native
+Accept: application/yang-data+json
+Authorization: Basic YWRtaW46Y2lzY28=</pre>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">07</div>
+          <div>
+            <h4>CSR1000V responds with YANG JSON<span class="actor router">CSR1000V</span></h4>
+            <p>IOS-XE returns the entire native config as JSON. The server runs
+               <span class="kbd">response.raise_for_status()</span>, then dumps the body
+               into a pretty-printed string and returns it from the tool.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">08</div>
+          <div>
+            <h4>Claude reads the answer and replies to you<span class="actor">Claude</span></h4>
+            <p>The string flows back over STDIO as the tool result. The LLM extracts
+               <span class="kbd">Cisco-IOS-XE-native:native.hostname</span> and types a
+               natural-language answer into the chat.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 6: DEMO MODE BRIDGE -->
+    <section id="bridge">
+      <div class="section-head">
+        <span class="section-num">06</span>
+        <h2>Demo mode: simulate a remote MCP server</h2>
+      </div>
+      <p class="lede">
+        Sections 1-5 describe the default STDIO model where Claude Desktop owns the
+        server&rsquo;s lifecycle. That&rsquo;s fine day-to-day but it hides the server
+        during a live demo. For demos we want manual start and stop with the logs
+        visible, so we flip the same server into HTTP mode and bridge Claude
+        Desktop to it. The wire looks exactly like a remote hosted MCP server,
+        except the server happens to live on <span class="kbd">127.0.0.1</span>.
+      </p>
+
+      <div class="diagram">
+        <svg viewBox="0 0 980 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="STDIO bridge to local HTTP MCP server diagram">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#9ec5fe"/>
+            </marker>
+            <marker id="arr-b-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#ffb648"/>
+            </marker>
+            <marker id="arr-b-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#5fd1a7"/>
+            </marker>
+            <style>
+              .b-node    { fill: #161f52; stroke: #2a3573; stroke-width: 1.5; }
+              .b-node-h  { fill: #1c275f; stroke: #3a4690; stroke-width: 1.5; }
+              .b-node-w  { fill: #1c275f; stroke: #ffb648; stroke-width: 1.5; stroke-dasharray: 4 3; }
+              .b-title   { fill: #e9edff; font: 600 13px ui-sans-serif, system-ui, sans-serif; }
+              .b-sub     { fill: #b8c0e3; font: 11.5px ui-sans-serif, system-ui, sans-serif; }
+              .b-mono    { fill: #9ec5fe; font: 11.5px "JetBrains Mono", ui-monospace, monospace; }
+              .b-mono-w  { fill: #ffb648; font: 11.5px "JetBrains Mono", ui-monospace, monospace; }
+              .b-label   { fill: #b8c0e3; font: 11px ui-sans-serif, system-ui, sans-serif; }
+              .b-line    { stroke: #9ec5fe; stroke-width: 1.7; fill: none; }
+              .b-line-w  { stroke: #ffb648; stroke-width: 1.7; fill: none; }
+              .b-line-r  { stroke: #5fd1a7; stroke-width: 1.7; fill: none; }
+              .b-group   { fill: rgba(255,255,255,0.03); stroke: #2a3573; stroke-dasharray: 4 4; stroke-width: 1; }
+              .b-group-w { fill: rgba(255, 182, 72, 0.04); stroke: rgba(255, 182, 72, 0.35); stroke-dasharray: 4 4; stroke-width: 1; }
+            </style>
+          </defs>
+
+          <!-- Your machine grouping -->
+          <rect x="20" y="20" width="640" height="340" rx="14" class="b-group"/>
+          <text x="36" y="44" class="b-label" style="text-transform:uppercase;letter-spacing:0.18em">Your machine (loopback only)</text>
+
+          <!-- Highlight: manual process -->
+          <rect x="320" y="60" width="320" height="290" rx="14" class="b-group-w"/>
+          <text x="336" y="84" class="b-mono-w" style="text-transform:uppercase;letter-spacing:0.18em">You start, you stop</text>
+
+          <!-- CML lab -->
+          <rect x="690" y="20" width="270" height="340" rx="14" class="b-group"/>
+          <text x="706" y="44" class="b-label" style="text-transform:uppercase;letter-spacing:0.18em">CML lab</text>
+
+          <!-- Claude Desktop -->
+          <rect x="44" y="110" width="200" height="120" rx="12" class="b-node-h"/>
+          <text x="64" y="138" class="b-title">Claude Desktop</text>
+          <text x="64" y="158" class="b-sub">MCP Host + Client</text>
+          <text x="64" y="186" class="b-mono">cisco-csr →</text>
+          <text x="64" y="204" class="b-mono">  npx -y mcp-remote</text>
+          <text x="64" y="222" class="b-mono">  http://127.0.0.1:8765/mcp</text>
+
+          <!-- mcp-remote bridge -->
+          <rect x="340" y="110" width="180" height="120" rx="12" class="b-node"/>
+          <text x="358" y="138" class="b-title">mcp-remote</text>
+          <text x="358" y="158" class="b-sub">STDIO ↔ HTTP proxy</text>
+          <text x="358" y="186" class="b-mono">stdin/stdout</text>
+          <text x="358" y="204" class="b-mono">↕</text>
+          <text x="358" y="222" class="b-mono">POST /mcp</text>
+
+          <!-- HTTP server -->
+          <rect x="540" y="110" width="100" height="120" rx="12" class="b-node-w"/>
+          <text x="556" y="138" class="b-title" fill="#ffb648">cisco-csr-mcp</text>
+          <text x="556" y="158" class="b-sub">--transport http</text>
+          <text x="556" y="186" class="b-mono-w">:8765</text>
+          <text x="556" y="204" class="b-mono-w">/mcp</text>
+          <text x="556" y="222" class="b-mono">Uvicorn</text>
+
+          <!-- STDIO arrow -->
+          <path d="M244,170 L340,170" class="b-line" marker-end="url(#arr-b)" marker-start="url(#arr-b)"/>
+          <text x="252" y="160" class="b-label">STDIO · JSON-RPC</text>
+
+          <!-- HTTP arrow -->
+          <path d="M520,170 L540,170" class="b-line-w" marker-end="url(#arr-b-warm)" marker-start="url(#arr-b-warm)"/>
+          <text x="455" y="252" class="b-mono-w">HTTP · stateless_http=true</text>
+
+          <!-- RESTCONF to CML -->
+          <rect x="716" y="110" width="220" height="60" rx="10" class="b-node"/>
+          <text x="734" y="134" class="b-title" font-size="14">csr1kv1</text>
+          <text x="734" y="154" class="b-mono" font-size="11">192.168.1.211 · RESTCONF</text>
+
+          <rect x="716" y="180" width="220" height="60" rx="10" class="b-node"/>
+          <text x="734" y="204" class="b-title" font-size="14">csr1kv2</text>
+          <text x="734" y="224" class="b-mono" font-size="11">192.168.1.212 · RESTCONF</text>
+
+          <rect x="716" y="250" width="220" height="60" rx="10" class="b-node"/>
+          <text x="734" y="274" class="b-title" font-size="14">csr1kv3</text>
+          <text x="734" y="294" class="b-mono" font-size="11">192.168.1.213 · RESTCONF</text>
+
+          <path d="M640,140 L716,140" class="b-line-r" marker-end="url(#arr-b-ok)"/>
+          <path d="M640,170 C680,170 690,210 716,210" class="b-line-r" marker-end="url(#arr-b-ok)"/>
+          <path d="M640,200 C680,200 690,280 716,280" class="b-line-r" marker-end="url(#arr-b-ok)"/>
+          <text x="660" y="335" class="b-label">HTTPS · application/yang-data+json</text>
+
+          <!-- Footer notes -->
+          <text x="64" y="290" class="b-label">Subprocess owned by Claude Desktop</text>
+          <text x="340" y="290" class="b-label">Subprocess of Claude Desktop, ephemeral</text>
+          <text x="540" y="290" class="b-mono-w" font-size="10">long-lived, visible Terminal</text>
+        </svg>
+      </div>
+
+      <div class="grid-2" style="margin-top:18px">
+        <div class="card">
+          <div class="sub">Why we don&rsquo;t use Claude Desktop&rsquo;s Connectors UI</div>
+          <h3>The Connectors form requires HTTPS and rejects <span class="kbd">127.0.0.1</span></h3>
+          <p>Claude Desktop&rsquo;s <em>Add custom connector</em> dialog is designed for hosted MCP servers (Linear, Asana, Notion, etc.). It refuses loopback URLs and non-TLS schemes. A red border on the URL field is the giveaway. So we leave that UI alone and add the entry through <span class="kbd">claude_desktop_config.json</span> with a STDIO bridge instead.</p>
+        </div>
+
+        <div class="card">
+          <div class="sub">Why &ldquo;simulate a remote MCP server&rdquo;</div>
+          <h3>Same wire shape, different blast radius</h3>
+          <p>An MCP server hosted by a SaaS vendor speaks HTTP. Our demo server speaks HTTP too, just bound to <span class="kbd">127.0.0.1</span>. <span class="kbd">mcp-remote</span> is the same proxy you&rsquo;d use to wire a real hosted MCP into Claude Desktop. The only differences in the demo are: no TLS, no auth, and the URL ends in <span class="kbd">:8765</span> instead of a real domain.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="sub">The bridge config in claude_desktop_config.json</div>
+        <h3>One subprocess entry, no UI changes</h3>
+<pre class="code">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"cisco-csr"</span>: {
+      <span class="k">"command"</span>: <span class="s">"/opt/homebrew/bin/npx"</span>,
+      <span class="k">"args"</span>: [
+        <span class="s">"-y"</span>,
+        <span class="s">"mcp-remote"</span>,
+        <span class="s">"http://127.0.0.1:8765/mcp"</span>,
+        <span class="s">"--allow-http"</span>      <span class="c">// localhost only, no TLS</span>
+      ]
+    }
+  }
+}</pre>
+        <p style="margin-top:12px"><span class="pill warn">Gotcha</span>&nbsp; Without <span class="kbd">stateless_http=True</span> on the FastMCP server, <span class="kbd">mcp-remote</span> drops the <span class="kbd">Mcp-Session-Id</span> header on follow-up requests and every call after <span class="kbd">initialize</span> fails with HTTP 400 &ldquo;Missing session ID.&rdquo;</p>
+      </div>
+    </section>
+
+    <!-- SECTION 7: DEMO LIFECYCLE -->
+    <section id="lifecycle">
+      <div class="section-head">
+        <span class="section-num">07</span>
+        <h2>Demo lifecycle: the order matters</h2>
+      </div>
+      <p class="lede">
+        <span class="kbd">mcp-remote</span> attempts the connection to the HTTP
+        server exactly <em>once</em>, at startup. If the upstream isn&rsquo;t
+        listening yet, it dies with <span class="kbd">ECONNREFUSED</span> and
+        Claude Desktop shows <em>&ldquo;Could not attach to MCP server cisco-csr&rdquo;</em>.
+        It will not retry. So: <strong>server first, Claude Desktop second.</strong>
+      </p>
+
+      <div class="flow">
+
+        <div class="step">
+          <div class="n">01</div>
+          <div>
+            <h4>Start the HTTP server<span class="actor server">You</span></h4>
+            <p>Either double-click <span class="kbd">start_mcp_server.command</span> in Finder, or run it from any Terminal. Keep the window open: every JSON-RPC call appears here during the demo.</p>
+<pre class="code">cd /Users/hectgarc/Development/claude-code-mcp/cisco-mcp
+./start_mcp_server.command           <span class="c"># or: uv run cisco-csr-mcp --transport http</span></pre>
+            <p style="margin-top:8px">Expected boot lines:</p>
+<pre class="code"><span class="c">INFO  Starting Cisco CSR MCP server (HTTP) with 3 router(s): csr1kv1, csr1kv2, csr1kv3</span>
+<span class="c">INFO  MCP endpoint: http://127.0.0.1:8765/mcp</span>
+<span class="c">INFO  Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)</span></pre>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">02</div>
+          <div>
+            <h4>Fully quit Claude Desktop<span class="actor">You</span></h4>
+            <p>Press <span class="kbd">⌘</span><span class="kbd">Q</span>. Closing the window is not enough; the config file is only re-read on cold start, and any stale bridge from a previous attempt needs to be released.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">03</div>
+          <div>
+            <h4>Reopen Claude Desktop<span class="actor">You</span></h4>
+            <p>Claude Desktop reads <span class="kbd">claude_desktop_config.json</span>, spawns <span class="kbd">npx mcp-remote</span> as a STDIO subprocess. The bridge POSTs <span class="kbd">initialize</span> to your already-running HTTP server, the handshake succeeds, and Claude Desktop pulls the tool list.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">04</div>
+          <div>
+            <h4>Verify the tools appeared<span class="actor">Claude</span></h4>
+            <p>Click the tool / slider icon next to the chat input. You should see <span class="kbd">cisco-csr</span> with 8 tools listed. (Local MCP servers do <em>not</em> show in the &ldquo;Connectors&rdquo; dropdown; that one is for hosted services.) Ask <em>&ldquo;list my routers&rdquo;</em> as a smoke test.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="n">05</div>
+          <div>
+            <h4>Tear down at the end<span class="actor server">You</span></h4>
+            <p><span class="kbd">Ctrl</span>+<span class="kbd">C</span> in the Terminal window that&rsquo;s running the HTTP server. The Uvicorn process exits, every subsequent tool call in Claude Desktop fails fast, and you have a clean &ldquo;demo over&rdquo; signal. No background daemons left behind.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="sub">If <em>&ldquo;Could not attach&rdquo;</em> shows up anyway</div>
+        <h3>Read the bridge&rsquo;s log, not Claude&rsquo;s</h3>
+<pre class="code">tail -40 ~/Library/Logs/Claude/mcp-server-cisco-csr.log</pre>
+        <p style="margin-top:8px">The fingerprint is in there: <span class="kbd">ECONNREFUSED 127.0.0.1:8765</span> means the HTTP server wasn&rsquo;t up at boot time. Fix is the same: start the server, then <span class="kbd">⌘Q</span> and reopen Claude Desktop.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 8: EXAMPLES -->
+    <section id="examples">
+      <div class="section-head">
+        <span class="section-num">08</span>
+        <h2>Teaching examples in <span class="mono">examples/</span></h2>
+      </div>
+      <p class="lede">
+        The three example files trace the build-up Chris Paggen uses in the
+        deck. Each one isolates a single idea so you can read the production
+        server with full context.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="sub">Slide 35</div>
+          <h3>01_simple_server.py</h3>
+          <p>The minimum FastMCP server: instantiate, decorate one function,
+             call <span class="kbd">mcp.run()</span>. Returns the constant 123 so
+             you can prove the tool is wired without touching a network.</p>
+<pre class="code"><span class="k">@mcp.tool</span>
+<span class="k">def</span> <span class="fn">countAttendees</span>(sessionName: <span class="t">str</span>) -&gt; <span class="t">int</span>:
+    <span class="k">return</span> <span class="n">123</span></pre>
+        </div>
+        <div class="card">
+          <div class="sub">Slide 51</div>
+          <h3>02_weather_blocking.py</h3>
+          <p>Adds a real external call using <span class="kbd">requests.get</span>.
+             Works fine for one city but blocks the event loop when Claude
+             asks for several at once. The deck measures 44 seconds for four
+             cities.</p>
+<pre class="code"><span class="k">@mcp.tool</span>()
+<span class="k">def</span> <span class="fn">get_weather</span>(city: <span class="t">str</span>) -&gt; <span class="t">str</span>:
+    response = requests.<span class="fn">get</span>(<span class="s">f"https://wttr.in/{city}?format=3"</span>)
+    <span class="k">return</span> response.text.<span class="fn">strip</span>()</pre>
+        </div>
+        <div class="card">
+          <div class="sub">Slide 56</div>
+          <h3>03_weather_async.py</h3>
+          <p>The same tool rewritten with <span class="kbd">httpx.AsyncClient</span>.
+             FastMCP can now run several calls concurrently. The deck measures
+             23 seconds for the same four cities, even with one timeout.</p>
+<pre class="code"><span class="k">@mcp.tool</span>()
+<span class="k">async def</span> <span class="fn">get_weather</span>(city: <span class="t">str</span>) -&gt; <span class="t">str</span>:
+    <span class="k">async with</span> httpx.<span class="fn">AsyncClient</span>() <span class="k">as</span> client:
+        response = <span class="k">await</span> client.<span class="fn">get</span>(<span class="s">f"https://wttr.in/{city}?format=3"</span>)
+        <span class="k">return</span> response.text.<span class="fn">strip</span>()</pre>
+        </div>
+      </div>
+
+      <p style="margin-top:18px; color: var(--ink-mute); font-size: 14px">
+        <span class="pill warm">Heads up</span>&nbsp; Production
+        <span class="kbd">server.py</span> is example 3 with several tools, a
+        small auth manager, and an inventory layer. The shape is identical.
+      </p>
+    </section>
+
+    <!-- SECTION 7: SETUP -->
+    <section id="setup">
+      <div class="section-head">
+        <span class="section-num">09</span>
+        <h2>Setup quick reference</h2>
+      </div>
+      <p class="lede">
+        Five steps. Each one stands alone, so you can verify before moving to
+        the next.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="sub">Step 1</div>
+          <h3>Enable RESTCONF on each CSR1000V</h3>
+<pre class="code"><span class="c">conf t</span>
+ ip http secure-server
+ restconf
+ username admin privilege <span class="n">15</span> secret cisco
+<span class="c">end</span>
+write memory</pre>
+        </div>
+
+        <div class="card">
+          <div class="sub">Step 2</div>
+          <h3>Smoke-test RESTCONF</h3>
+<pre class="code">curl -sk -u admin:cisco \
+  -H <span class="s">'Accept: application/yang-data+json'</span> \
+  https://&lt;router-ip&gt;/restconf/data/Cisco-IOS-XE-native:native/hostname</pre>
+        </div>
+
+        <div class="card">
+          <div class="sub">Step 3</div>
+          <h3>Install and configure</h3>
+<pre class="code">cd cisco-mcp
+uv sync
+cp .env.example .env
+cp inventory.example.yaml inventory.yaml
+<span class="c"># edit both for your lab</span></pre>
+        </div>
+
+        <div class="card">
+          <div class="sub">Step 4</div>
+          <h3>Inspect with the MCP inspector</h3>
+<pre class="code">npx @modelcontextprotocol/inspector \
+  uv run --quiet cisco-csr-mcp</pre>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1">
+          <div class="sub">Step 5 · pick one</div>
+          <h3>Wire into Claude Desktop</h3>
+          <p>Add one of these blocks to <span class="kbd">~/Library/Application Support/Claude/claude_desktop_config.json</span> on macOS or <span class="kbd">%APPDATA%\Claude\claude_desktop_config.json</span> on Windows, then restart Claude Desktop.</p>
+
+          <div class="grid-2" style="margin-top:10px">
+            <div>
+              <p style="margin:0 0 6px"><span class="pill">Default · STDIO subprocess</span>&nbsp; Claude Desktop launches the server and owns the lifecycle. Logs only land in Claude&rsquo;s log files. Good for day-to-day use.</p>
+<pre class="code">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"cisco-csr"</span>: {
+      <span class="k">"command"</span>: <span class="s">"/opt/homebrew/bin/uv"</span>,
+      <span class="k">"args"</span>: [<span class="s">"--directory"</span>, <span class="s">"/abs/path/cisco-mcp"</span>,
+               <span class="s">"run"</span>, <span class="s">"cisco-csr-mcp"</span>]
+    }
+  }
+}</pre>
+            </div>
+            <div>
+              <p style="margin:0 0 6px"><span class="pill warm">Demo · HTTP bridge</span>&nbsp; You manage the server&rsquo;s lifetime; Claude Desktop only spawns a thin proxy. Logs are live in your Terminal. See section 06.</p>
+<pre class="code">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"cisco-csr"</span>: {
+      <span class="k">"command"</span>: <span class="s">"/opt/homebrew/bin/npx"</span>,
+      <span class="k">"args"</span>: [<span class="s">"-y"</span>, <span class="s">"mcp-remote"</span>,
+               <span class="s">"http://127.0.0.1:8765/mcp"</span>,
+               <span class="s">"--allow-http"</span>]
+    }
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Source under <span class="kbd">cisco-mcp/src/cisco_csr_mcp/</span>.
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>
